@@ -2,9 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-FROM quay.io/almalinuxorg/almalinux-bootc@sha256:c02700e75fdffaa98c6f3a9994a27effb85a041f80f5dc3ad3bb9dacfca426af
-RUN --mount=type=tmpfs,target=/var/cache \
-    --mount=type=cache,target=/var/cache/dnf,id=dnf-installer \
+FROM quay.io/almalinuxorg/almalinux-bootc:10.3-20261128@sha256:845ed9da37bd39776fd8be377b23046d614160a81c8a577255d07a983f73068e
+RUN --mount=type=cache,target=/var/cache/dnf,id=dnf-installer \
+    --mount=type=tmpfs,target=/var/cache \
     --mount=type=tmpfs,target=/var/lib \
     --mount=type=tmpfs,target=/var/log \
     --mount=type=tmpfs,target=/run \
@@ -12,14 +12,14 @@ RUN --mount=type=tmpfs,target=/var/cache \
 set -eux
 
 dnf install -y --setopt=keepcache=1 \
-  anaconda-dracut-40.22.3.57 \
-  anaconda-install-img-deps-40.22.3.57 \
-  anaconda-tui-40.22.3.57 \
-  dracut-config-generic-107 \
-  fuse-overlayfs-1.17 \
-  grub2-efi-x64-cdboot-2.12 \
-  squashfs-tools-4.6.1 \
-  xorriso-1.5.6
+  anaconda-dracut \
+  anaconda-install-img-deps \
+  anaconda-tui \
+  dracut-config-generic \
+  fuse-overlayfs \
+  grub2-efi-x64-cdboot \
+  squashfs-tools \
+  xorriso
 
 cp -a /usr/lib/bootupd/updates/EFI /boot/efi/
 EOF
