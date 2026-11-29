@@ -2,13 +2,11 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-ARG CHUNKAH_OUTPUT
-
-FROM quay.io/almalinuxorg/almalinux-bootc@sha256:c02700e75fdffaa98c6f3a9994a27effb85a041f80f5dc3ad3bb9dacfca426af AS rootfs
+FROM quay.io/almalinuxorg/almalinux-bootc:10.3-20261128@sha256:845ed9da37bd39776fd8be377b23046d614160a81c8a577255d07a983f73068e AS rootfs
 COPY rootfs/etc/yum.repos.d /etc/yum.repos.d
-RUN --mount=type=tmpfs,target=/boot \
+RUN --mount=type=cache,target=/var/cache/dnf,id=dnf-payload \
+    --mount=type=tmpfs,target=/boot \
     --mount=type=tmpfs,target=/var/cache \
-    --mount=type=cache,target=/var/cache/dnf,id=dnf-payload \
     --mount=type=tmpfs,target=/var/lib \
     --mount=type=tmpfs,target=/var/log \
     --mount=type=tmpfs,target=/run \
@@ -16,18 +14,18 @@ RUN --mount=type=tmpfs,target=/boot \
 set -eux
 
 dnf install -y --setopt=keepcache=1 \
-  almalinux-release-nvidia-driver-10 \
+  almalinux-release-nvidia-driver \
   https://download1.rpmfusion.org/free/el/rpmfusion-free-release-10.noarch.rpm
 
 dnf install -y --exclude=firefox,PackageKit-command-not-found --setopt=keepcache=1 \
   @workstation-product-environment \
-  bcvk-0.22.0 \
-  cockpit-machines-355.2 \
-  code-1.148.0 \
-  ffmpeg-7.1.5 \
-  kmod-nvidia-open-620.70.06 \
-  nvidia-driver-620.70.06 \
-  nvidia-driver-cuda-620.70.06
+  bcvk \
+  cockpit-machines \
+  code \
+  ffmpeg \
+  kmod-nvidia-open \
+  nvidia-driver \
+  nvidia-driver-cuda
 EOF
 COPY rootfs /
 RUN <<EOF
@@ -37,23 +35,21 @@ systemctl preset-all
 bootc container lint --fatal-warnings
 EOF
 
-FROM quay.io/coreos/chunkah@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523
-ARG CHUNKAH_CHOWN
+FROM quay.io/coreos/chunkah:v0.7.1@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523
 ARG CHUNKAH_CONFIG_STR
-RUN --mount=from=rootfs,target=/chunkah,ro \
+RUN --mount=type=bind,target=/run/src,rw \
+    --mount=from=rootfs,target=/chunkah,ro \
     <<EOF
 set -eux
 
-rm -rf /run/src/oci
+rm -rf /run/src/out
 
 chunkah build \
   --label ostree.commit- \
   --label ostree.final-diffid- \
   --max-layers 128 \
-  --output oci:/run/src/oci \
+  --output oci:/run/src/out \
   --prune /sysroot/
-
-chown -R ${CHUNKAH_CHOWN} /run/src/oci
 EOF
 
-FROM oci:${CHUNKAH_OUTPUT}
+FROM oci:out
