@@ -2,10 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-FROM quay.io/almalinuxorg/almalinux:10.3-20261116@sha256:498b0b31dab82c3be22ac50efb8bf865adce85576495da20de8cedc48b29eec6
-RUN --mount=type=cache,target=/var/cache/dnf,id=dnf-devcontainer \
-    --mount=type=tmpfs,target=/var/cache \
+FROM quay.io/almalinuxorg/almalinux:10.3@sha256:498b0b31dab82c3be22ac50efb8bf865adce85576495da20de8cedc48b29eec6
+RUN --mount=type=tmpfs,target=/var/cache \
     --mount=type=tmpfs,target=/var/log \
+    --mount=type=cache,target=/var/cache/dnf,id=dnf-devcontainer \
     <<EOF
 set -eux
 
@@ -14,25 +14,23 @@ dnf install -y --setopt=keepcache=1 epel-release
 dnf install -y --setopt=keepcache=1 \
   bash-completion \
   git \
-  https://github.com/go-task/task/releases/download/v3.54.0/task_3.54.0_linux_amd64.rpm \
   image-builder \
   nodejs24-npm \
   sudo \
   tree \
   yamllint
 
-alternatives \
-  --install /usr/bin/node node /usr/bin/node-24 24 \
-  --slave /usr/bin/npm npm /usr/bin/npm-24 \
-  --slave /usr/bin/npx npx /usr/bin/npx-24
-
-npm install -g renovate@44.264.1
-
-useradd -mG wheel developer
+for b in node npm npx; do ln -s "/usr/bin/${b}-24" "/usr/bin/${b}"; done
 EOF
-USER developer
+ARG RENOVATE_VER=45.16.1
+RUN --mount=type=cache,target=/root/.npm,id=npm-devcontainer \
+    npm install -g renovate@${RENOVATE_VER}
+ARG TASK_VER=3.55.0
+RUN --mount=type=tmpfs,target=/var/cache \
+    --mount=type=tmpfs,target=/var/log \
+    dnf install --disablerepo=* -y "https://github.com/go-task/task/releases/download/v${TASK_VER}/task_${TASK_VER}_linux_amd64.rpm"
+RUN useradd -mG wheel developer
 ENV BUILDAH_ISOLATION=chroot
-VOLUME /var/cache/image-builder/store
-VOLUME /var/lib/containers
-VOLUME /var/tmp
+VOLUME ["/var/cache/image-builder/store", "/var/lib/containers", "/var/tmp"]
 COPY rootfs /
+USER developer

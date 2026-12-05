@@ -2,15 +2,20 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-[Flatpak Preinstall com.valvesoftware.Steam]
+[Flatpak Preinstall com.bitwig.BitwigStudio]
 Branch=stable
 
 [Flatpak Preinstall com.discordapp.Discord]
 Branch=stable
 
-[Flatpak Preinstall org.freedesktop.Platform.ffmpeg-full]
-Branch=24.08
-IsRuntime=true
+[Flatpak Preinstall com.github.tchx84.Flatseal]
+Branch=stable
+
+[Flatpak Preinstall com.usebottles.bottles]
+Branch=stable
+
+[Flatpak Preinstall com.valvesoftware.Steam]
+Branch=stable
 
 [Flatpak Preinstall org.mozilla.firefox]
 Branch=stable
