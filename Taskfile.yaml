@@ -10,12 +10,11 @@ dotenv: [".env"]
 run: when_changed
 
 vars:
-  G_BASE:
-    sh: awk '/^FROM /{print $2; exit}' src/payload/Containerfile
+  G_BASE: {sh: "awk '/^FROM /{print $2; exit}' src/payload/Containerfile"}
   G_NAME: workstation
   G_REGISTRY: ghcr.io
   G_NAMESPACE: "{{.G_REGISTRY}}/theomund/{{.G_NAME}}"
-  G_VERSION: 0.8.0
+  G_VERSION: 0.9.0
   G_PAYLOAD: "{{.G_NAMESPACE}}/payload:{{.G_VERSION}}"
 
 tasks:
@@ -42,10 +41,8 @@ tasks:
       - sudo podman build
         {{if eq .COMPONENT "installer"}}
         --build-arg TAG={{.G_PAYLOAD}}
-        {{end}}
-        {{if eq .COMPONENT "payload"}}
+        {{else if eq .COMPONENT "payload"}}
         --build-arg CHUNKAH_CONFIG_STR="$(sudo podman inspect {{.G_BASE}})"
-        --skip-unused-stages=false
         {{end}}
         --iidfile "{{.IID}}"
         -t {{.TAG}}
@@ -58,22 +55,19 @@ tasks:
 
   iso:
     desc: Build the ISO image.
-    vars:
-      ISO: target/iso/{{.G_NAME}}-v{{.G_VERSION}}.iso
+    vars: {ISO: "target/iso/{{.G_NAME}}-v{{.G_VERSION}}.iso"}
     sources: [target/installer/iid.txt, target/payload/iid.txt]
     generates: ["{{.ISO}}"]
     deps: [container:installer, container:payload]
-    cmds:
-      - mkdir -p "{{dir .ISO}}"
-      - sudo unshare
-        --mount
-        --propagation private
-        image-builder build
-        --bootc-installer-payload-ref {{.G_PAYLOAD}}
-        --bootc-ref {{.G_NAMESPACE}}/installer:{{.G_VERSION}}
-        --output-dir {{dir .ISO}}
-        --output-name {{base .ISO}}
-        bootc-generic-iso
+    cmd: sudo unshare
+         --mount
+         --propagation private
+         image-builder build
+         --bootc-installer-payload-ref {{.G_PAYLOAD}}
+         --bootc-ref {{.G_NAMESPACE}}/installer:{{.G_VERSION}}
+         --output-dir {{dir .ISO}}
+         --output-name {{base .ISO}}
+         bootc-generic-iso
 
   lint:
     desc: Lint the source code.
@@ -82,15 +76,14 @@ tasks:
   push:
     desc: Push the payload image.
     deps: [container:payload]
-    cmd: sudo podman push {{if .REGISTRY_USER}}--creds "$REGISTRY_USER:$REGISTRY_PASSWORD"{{end}} {{.G_PAYLOAD}}
+    cmd: sudo podman push --creds "$REGISTRY_USER:$REGISTRY_PASSWORD" {{.G_PAYLOAD}}
 
   pull:
     desc: Pull the base image.
     status: ["sudo podman image exists {{.G_BASE}}"]
     cmd: sudo podman pull {{.G_BASE}}
 
-  update:
-    desc: Update the project dependencies.
-    env:
-      LOG_LEVEL: debug
+  renovate:
+    desc: Check for dependency updates.
+    env: {LOG_LEVEL: debug}
     cmd: renovate --platform=local
