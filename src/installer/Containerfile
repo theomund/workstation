@@ -2,12 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-FROM quay.io/almalinuxorg/almalinux-bootc:10.3-20261128@sha256:845ed9da37bd39776fd8be377b23046d614160a81c8a577255d07a983f73068e
-RUN --mount=type=cache,target=/var/cache/dnf,id=dnf-installer \
-    --mount=type=tmpfs,target=/var/cache \
+FROM quay.io/almalinuxorg/almalinux-bootc:10.3@sha256:e6253b65bbafc61decbde573cc1b78927e2f235d3d54833b8016912007eaaee2
+RUN --mount=type=tmpfs,target=/var/cache \
     --mount=type=tmpfs,target=/var/lib \
     --mount=type=tmpfs,target=/var/log \
     --mount=type=tmpfs,target=/run \
+    --mount=type=cache,target=/var/cache/dnf,id=dnf-installer \
     <<EOF
 set -eux
 
@@ -29,8 +29,10 @@ RUN <<EOF
 set -eux
 
 kver=$(basename /usr/lib/modules/*)
-sed -i "s|@TAG@|${TAG}|g" /usr/share/anaconda/workstation-installer.ks
-dracut -fva anaconda -I /usr/share/anaconda/workstation-installer.ks "/usr/lib/modules/${kver}/initramfs.img" "${kver}"
+ks=/usr/share/anaconda/workstation-installer.ks
+
+sed -i "s|@TAG@|${TAG}|g" "${ks}"
+dracut -fva anaconda -I "${ks}" "/usr/lib/modules/${kver}/initramfs.img" "${kver}"
 
 bootc container lint --fatal-warnings --skip nonempty-boot
 EOF
