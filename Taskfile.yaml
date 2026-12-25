@@ -13,7 +13,7 @@ vars:
   G_BASE: {sh: "awk '/^FROM /{print $2; exit}' src/payload/Containerfile"}
   G_NAME: workstation
   G_NAMESPACE: ghcr.io/theomund/{{.G_NAME}}
-  G_VERSION: 0.9.0
+  G_VERSION: 0.10.0
   G_INSTALLER: "{{.G_NAMESPACE}}/installer:{{.G_VERSION}}"
   G_PAYLOAD: "{{.G_NAMESPACE}}/payload:{{.G_VERSION}}"
 
