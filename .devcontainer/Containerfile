@@ -22,7 +22,7 @@ dnf install -y --setopt=keepcache=1 \
 
 for b in node npm npx; do ln -s "/usr/bin/${b}-24" "/usr/bin/${b}"; done
 EOF
-ARG RENOVATE_VER=45.16.1
+ARG RENOVATE_VER=45.53.0
 RUN --mount=type=cache,target=/root/.npm,id=npm-devcontainer \
     npm install -g renovate@${RENOVATE_VER}
 ARG TASK_VER=3.55.0
